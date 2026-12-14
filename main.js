@@ -40,19 +40,21 @@ const MAX_STORED = 200;
 
 export function parseNotification(object) {
   let body = "";
+  let sourceId;
   let read = false;
   let at = Date.parse(object.created_at ?? "") || Date.now();
   try {
     const props = JSON.parse(object.props || "{}");
+    if (typeof props.sourceId === "string") sourceId = props.sourceId;
     if (typeof props.body === "string") body = props.body;
     if (typeof props.read === "boolean") read = props.read;
     if (typeof props.at === "number") at = props.at;
   } catch { /* a malformed props blob reads as an unread, bodyless entry */ }
-  return { id: object.id, title: object.title || t("Notification"), body, read, at, updatedAt: object.updated_at };
+  return { id: object.id, title: object.title || t("Notification"), body, read, at, ...(sourceId ? { sourceId } : {}), updatedAt: object.updated_at };
 }
 
 function serializeNotification(entry) {
-  return JSON.stringify({ body: entry.body, read: entry.read, at: entry.at });
+  return JSON.stringify({ sourceId: entry.sourceId, body: entry.body, read: entry.read, at: entry.at });
 }
 
 export function parseReminder(object) {
@@ -72,7 +74,7 @@ function serializeReminder(entry) {
   return JSON.stringify({ message: entry.message, dueAt: entry.dueAt, fired: entry.fired });
 }
 
-/** "Overdue" / "Today, 14:00" / "Tomorrow, 09:00" / a full date — a pending
+/** "Reminder time passed" / "Today, 14:00" / "Tomorrow, 09:00" / a full date — a pending
  * reminder is always in (or just past) the future, so this is deliberately
  * not relativeTime's "3h ago" register: a countdown to an exact moment
  * reads better as a clock time than as a duration, once you're inside the
@@ -81,7 +83,7 @@ export function dueLabel(dueAtMs, nowMs = Date.now()) {
   const due = new Date(dueAtMs);
   const now = new Date(nowMs);
   const time = due.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  if (dueAtMs <= nowMs) return t("Overdue");
+  if (dueAtMs <= nowMs) return t("Reminder time passed");
   const sameDay = due.toDateString() === now.toDateString();
   if (sameDay) return t("Today, {time}", { time });
   const tomorrow = new Date(now);
@@ -241,10 +243,21 @@ class NotificationCenter {
   }
 }
 
-function row(center, entry) {
+function row(center, entry, closePanel) {
   const item = element("li", { className: "nnot-row" });
   item.dataset.read = entry.read ? "yes" : "no";
-  item.addEventListener("click", () => void center.markRead(entry));
+  item.tabIndex = 0;
+  item.setAttribute("role", "button");
+  item.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); item.click(); }
+  });
+  item.addEventListener("click", () => {
+    void center.markRead(entry);
+    if (entry.sourceId) {
+      closePanel();
+      void center.context.ui.openObject(entry.sourceId).catch(() => {});
+    }
+  });
   item.append(element("span", { className: "nnot-dot" }));
   const body = element("div", { className: "nnot-body" }, [
     text("strong", entry.title, "nnot-title"),
@@ -369,7 +382,7 @@ function mountBell(center, container) {
       return;
     }
     const list = element("ul", { className: "nnot-list" });
-    for (const entry of center.entries) list.append(row(center, entry));
+    for (const entry of center.entries) list.append(row(center, entry, closePanel));
     panel.append(list);
   };
 
@@ -447,7 +460,7 @@ export default {
   manifest: {
     id: "notible.notifications",
     name: "Notible Notifications",
-    version: "0.1.8",
+    version: "0.1.9",
     apiVersion: "1.10",
     description: "A bell in the sidebar that keeps what Notible told you — reminders and automation messages — so a missed notification isn't gone. Also simple reminders: a message, a date and a time.",
     author: "Notible",

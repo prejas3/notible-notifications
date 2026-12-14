@@ -1,7 +1,8 @@
 {
   "strings": {
+    "A bell in the sidebar that keeps what Notible told you — reminders and automation messages — so a missed notification isn't gone. Also simple reminders: a message, a date and a time.": "Dzwonek na pasku bocznym zbiera przypomnienia i wiadomości z automatyzacji. Możesz do nich wrócić i dodać własne przypomnienie z treścią, datą i godziną.",
     "Notification": "Powiadomienie",
-    "Overdue": "Po terminie",
+    "Reminder time passed": "Minęła godzina przypomnienia",
     "Today, {time}": "Dziś, {time}",
     "Tomorrow, {time}": "Jutro, {time}",
     "just now": "przed chwilą",

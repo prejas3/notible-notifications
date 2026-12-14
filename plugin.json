@@ -1,7 +1,7 @@
 {
   "id": "notible.notifications",
   "name": "Notible Notifications",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "apiVersion": "1.10",
   "minCoreVersion": "0.80.0",
   "description": "A bell in the sidebar that keeps what Notible told you — reminders and automation messages — so a missed notification isn't gone. Also simple reminders: a message, a date and a time.",

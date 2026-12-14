@@ -27,6 +27,8 @@ assert.ok(!declared.permissions.includes("network"), "notifications never leave 
 assert.equal(NOTIFICATION_TYPE, "notification");
 assert.equal(REMINDER_TYPE, "reminder");
 
+assert.equal(parseNotification({ id: "n", props: JSON.stringify({ sourceId: "task-1" }) }).sourceId, "task-1");
+
 // --- parseNotification: a malformed or partial props blob must not throw
 assert.deepEqual(
   parseNotification({ id: "1", title: "Task due", props: JSON.stringify({ body: "Ship it", read: false, at: 1000 }), created_at: "2026-01-01T00:00:00Z", updated_at: "x" }),
@@ -56,7 +58,7 @@ assert.equal(parseReminder({ id: "r3", props: "{}", created_at: "2026-01-01T00:0
 const dueNow = Date.parse("2026-08-26T09:00:00");
 assert.equal(dueLabel(dueNow + 3 * 3600_000, dueNow), `Today, ${new Date(dueNow + 3 * 3600_000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`);
 assert.ok(dueLabel(dueNow + 26 * 3600_000, dueNow).startsWith("Tomorrow, "), "26 hours out, but past local midnight, must read as Tomorrow");
-assert.equal(dueLabel(dueNow - 1000, dueNow), "Overdue", "a due moment already in the past must read as Overdue, not a stale time");
+assert.equal(dueLabel(dueNow - 1000, dueNow), "Reminder time passed", "a due moment already in the past must read as passed, not a stale time");
 assert.ok(!dueLabel(dueNow + 10 * 86400_000, dueNow).includes("Today"), "ten days out must fall back to a full date, not Today/Tomorrow");
 
 const source = readFileSync(new URL("./main.js", import.meta.url), "utf8");
